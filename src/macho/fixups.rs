@@ -74,7 +74,20 @@ pub fn plan(
         if lo == i {
             continue;
         }
-        let npages = g.vmsize.div_ceil(page) as usize;
+        let last = fixups[i - 1].addr - g.vmaddr;
+        if last.checked_add(8).is_none_or(|end| end > g.filesize) {
+            bail!(
+                "chained fixup lies outside the file-backed part of segment {}",
+                String::from_utf8_lossy(&g.name)
+            );
+        }
+        // dyld's page-in linker maps the pages described here from the file.
+        // Including virtual-only BSS pages would map following LINKEDIT bytes
+        // over memory that must start zeroed (notably mimalloc's main heap).
+        let npages = (last / page + 1) as usize;
+        if npages > u16::MAX as usize {
+            bail!("too many pages for chained fixups");
+        }
         let at = align_up(blob.len() as u64, 8) as usize;
         let size = 22 + 2 * npages;
         blob.resize(at + size, 0);

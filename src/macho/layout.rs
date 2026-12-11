@@ -229,6 +229,7 @@ fn section_rank(seg: &[u8], name: &[u8], flags: u32) -> i64 {
     }
     if seg == b"__DATA" || seg == b"__DATA_CONST" {
         return match flags & SECTION_TYPE {
+            S_THREAD_LOCAL_VARIABLES => MAX - 4,
             S_THREAD_LOCAL_VARIABLE_POINTERS => MAX - 3,
             S_THREAD_LOCAL_REGULAR => MAX - 2,
             S_THREAD_LOCAL_ZEROFILL => MAX - 1,
@@ -337,6 +338,11 @@ impl Linker<'_> {
                     o.flags = (o.flags & !SECTION_TYPE) | (flags & SECTION_TYPE);
                 }
                 o.flags |= flags & (S_ATTR_PURE_INSTRUCTIONS | S_ATTR_SOME_INSTRUCTIONS);
+                if flags & SECTION_TYPE == S_THREAD_LOCAL_VARIABLES {
+                    // Each Darwin TLV descriptor is three pointer-sized words,
+                    // even when an input object leaves its section align at 0.
+                    o.align = o.align.max(3);
+                }
                 o.chunks.push((oi as u32, si as u32));
                 assignments.push((oi as u32, si as u32, i));
             }

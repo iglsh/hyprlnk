@@ -390,6 +390,7 @@ pub fn link(cfg: Config) -> Result<()> {
     let mut linker = resolve::Linker::new(cfg, &arena)?;
     linker.resolve(&mut timer)?;
     linker.mark_live();
+    linker.check_undefined_symbols()?;
     timer.phase("dead strip");
     linker.scan(&mut timer)?;
     let layout = linker.layout()?;

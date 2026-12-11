@@ -591,3 +591,69 @@ fn undefined_symbols_are_reported_with_their_referrer() {
     assert!(stderr.contains("referenced by"), "{stderr}");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn dead_strip_ignores_undefined_symbols_in_discarded_code() {
+    let dir = scratch("dead-undefined");
+    std::fs::write(
+        dir.join("main.c"),
+        "extern void missing(void);\nvoid unused(void) { missing(); }\nint main(void) { return 0; }\n",
+    )
+    .unwrap();
+    let linker = ld64(&dir);
+    let link = |dead_strip| {
+        let mut cmd = Command::new("clang");
+        cmd.current_dir(&dir)
+            .arg(format!("-fuse-ld={}", linker.display()))
+            .args(["-O0", "main.c", "-o", "main"]);
+        if dead_strip {
+            cmd.arg("-Wl,-dead_strip");
+        }
+        cmd.output().unwrap()
+    };
+    let full = link(false);
+    assert!(!full.status.success());
+    assert!(String::from_utf8_lossy(&full.stderr).contains("undefined symbol: _missing"));
+    let stripped = link(true);
+    assert!(stripped.status.success(), "{}", String::from_utf8_lossy(&stripped.stderr));
+    assert_eq!(run(&dir, "main", &[]), "");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn chained_fixup_pages_do_not_map_file_bytes_over_zero_fill() {
+    let dir = scratch("tlv-and-large-zero-fill");
+    let input = dir.join("main.c");
+    // TLS creates rebases in __DATA. The separate common extends past the
+    // file-backed pages; a large LINKEDIT makes erroneous mappings nonzero.
+    let mut source = String::from(
+        r#"
+        #include <stdio.h>
+        _Thread_local int tls=7;
+        _Thread_local int tls_zero;
+        volatile unsigned char zero[32768] __attribute__((aligned(64)));
+        static unsigned char initialized[16403]={42};
+        __attribute__((constructor)) static void init(void) {
+            for (unsigned i=0;i<sizeof zero;i++) if(zero[i]) __builtin_trap();
+            if(tls!=7 || tls_zero || initialized[0]!=42) __builtin_trap();
+        }
+        int main(void) {puts("zero fill ok");return 0;}
+    "#,
+    );
+    for i in 0..6000 {
+        source.push_str(&format!(
+            "void keep_large_symbol_for_bss_mapping_{i}(void) {{__asm__(\"nop\");}}\n"
+        ));
+    }
+    std::fs::write(&input, source).unwrap();
+    for chains in ["-Wl,-fixup_chains", "-Wl,-no_fixup_chains"] {
+        ok(Command::new("cc")
+            .current_dir(&dir)
+            .args(["-fcommon", "-O0", chains])
+            .arg(format!("-fuse-ld={}", ld64(&dir).display()))
+            .arg(&input)
+            .args(["-o", "probe"]));
+        assert_eq!(run(&dir, "probe", &[]), "zero fill ok\n");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

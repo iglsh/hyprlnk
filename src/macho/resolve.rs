@@ -14,7 +14,7 @@ use rayon::prelude::*;
 use super::config::{Arch, Config, InputKind, LoadFlags, OutputKind, Undefined};
 use super::object::{ExtKind, FileKind, NONE, ObjFile, fat_slice, identify};
 use super::sdk::SearchPaths;
-use super::symtab::{Def, SymId, SymbolTable, Synthetic, hash_name};
+use super::symtab::{Def, LIVE, SymId, SymbolTable, Synthetic, hash_name};
 use super::tbd::{self, Interface};
 use super::*;
 use crate::archive::{Archive, ArchiveSymbol};
@@ -224,7 +224,7 @@ impl<'a> Linker<'a> {
                 break;
             }
         }
-        self.resolve_remaining()?;
+        self.resolve_remaining();
         if timer.enabled() {
             let atoms: usize = self.objs.iter().map(|o| o.atoms.len()).sum();
             timer.detail(format!(
@@ -943,7 +943,7 @@ impl<'a> Linker<'a> {
         Ok(added)
     }
 
-    fn resolve_remaining(&mut self) -> Result<()> {
+    fn resolve_remaining(&mut self) {
         for (alias, target) in std::mem::take(&mut self.aliases) {
             let t = self.symtab.get(target);
             let (def, weak, pext) = (t.def, t.weak_def, t.private_extern);
@@ -1026,10 +1026,16 @@ impl<'a> Linker<'a> {
             }
         }
 
+    }
+
+    pub fn check_undefined_symbols(&mut self) -> Result<()> {
         let mut undefined = Vec::new();
         for id in 0..self.symtab.len() as SymId {
             let s = self.symtab.get(id);
-            if s.def.is_resolved() || !(s.strong_ref || s.weak_ref) {
+            if s.def.is_resolved()
+                || !(s.strong_ref || s.weak_ref)
+                || (self.cfg.dead_strip && !s.has(LIVE))
+            {
                 continue;
             }
             undefined.push(id);
