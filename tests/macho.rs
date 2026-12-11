@@ -615,7 +615,11 @@ fn dead_strip_ignores_undefined_symbols_in_discarded_code() {
     assert!(!full.status.success());
     assert!(String::from_utf8_lossy(&full.stderr).contains("undefined symbol: _missing"));
     let stripped = link(true);
-    assert!(stripped.status.success(), "{}", String::from_utf8_lossy(&stripped.stderr));
+    assert!(
+        stripped.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stripped.stderr)
+    );
     assert_eq!(run(&dir, "main", &[]), "");
     std::fs::remove_dir_all(&dir).unwrap();
 }

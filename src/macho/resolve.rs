@@ -1025,7 +1025,6 @@ impl<'a> Linker<'a> {
                 });
             }
         }
-
     }
 
     pub fn check_undefined_symbols(&mut self) -> Result<()> {
