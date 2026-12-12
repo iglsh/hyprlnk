@@ -11,6 +11,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+  pull-requests: write
+
 env:
   CARGO_TERM_COLOR: always
   GIT_TERMINAL_PROMPT: 0
@@ -33,9 +37,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - name: Repair Cargo.lock if needed
+        uses: ./.github/actions/repair-lockfile
+        with:
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
+
       - uses: Swatinem/rust-cache@v2
       - if: runner.os == 'Linux'
         run: cargo fmt --all --check
@@ -57,9 +69,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc, aarch64-pc-windows-msvc
+      - name: Repair Cargo.lock if needed
+        uses: ./.github/actions/repair-lockfile
+        with:
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
+
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --all-targets
       - name: Link a release build of hyprlnk with itself
@@ -89,7 +109,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
+      - name: Repair Cargo.lock if needed
+        uses: ./.github/actions/repair-lockfile
+        with:
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
+
       - uses: Swatinem/rust-cache@v2
       - name: Ensure cargo bin is in PATH
         run: echo "$HOME/.cargo/bin" >> $GITHUB_PATH
@@ -111,6 +139,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: >-
@@ -118,6 +149,11 @@ jobs:
             arm-unknown-linux-musleabihf, i686-unknown-linux-musl,
             riscv64gc-unknown-linux-musl, powerpc64le-unknown-linux-musl,
             loongarch64-unknown-linux-musl, x86_64-unknown-linux-musl
+      - name: Repair Cargo.lock if needed
+        uses: ./.github/actions/repair-lockfile
+        with:
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
+
       - uses: Swatinem/rust-cache@v2
       - name: Ensure cargo bin is in PATH
         run: echo "$HOME/.cargo/bin" >> $GITHUB_PATH
@@ -131,7 +167,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@1.89
+      - name: Repair Cargo.lock if needed
+        uses: ./.github/actions/repair-lockfile
+        with:
+          token: ${{ secrets.IGLBOT_TOKEN || github.token }}
+
       - uses: Swatinem/rust-cache@v2
       - name: Ensure cargo bin is in PATH
         run: echo "$HOME/.cargo/bin" >> $GITHUB_PATH
