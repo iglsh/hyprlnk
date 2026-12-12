@@ -98,7 +98,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.IGLBOT_TOKEN || github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" dist/* \
+          release_flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            release_flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* "${release_flags[@]}" \
             --title "hyprlnk ${{ github.ref_name }}" \
             --notes "See [CHANGELOG.md](CHANGELOG.md) for what changed." \
             --verify-tag
