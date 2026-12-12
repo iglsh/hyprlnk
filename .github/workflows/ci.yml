@@ -27,7 +27,7 @@ jobs:
       matrix:
         include:
           - name: linux
-            os: [self-hosted, docker-builds]
+            os: ubuntu-24.04
           - name: windows-2022
             os: windows-2022
     runs-on: ${{ matrix.os }}
@@ -83,7 +83,7 @@ jobs:
       matrix:
         include:
           - name: linux
-            os: [self-hosted, docker-builds]
+            os: ubuntu-24.04
           - name: macos
             os: macos-latest
     runs-on: ${{ matrix.os }}
@@ -108,7 +108,7 @@ jobs:
     # threads and thread locals and print backtraces, linked by hyprlnk and
     # run under qemu-user.
     name: Test (Linux, other architectures under qemu)
-    runs-on: [self-hosted, docker-builds]
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -128,7 +128,7 @@ jobs:
 
   msrv:
     name: Minimum Rust version
-    runs-on: [self-hosted, docker-builds]
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.89
