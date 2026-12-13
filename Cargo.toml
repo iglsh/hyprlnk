@@ -1,7 +1,7 @@
 [package]
 name = "hyprlnk"
 description = "The fastest linker for Windows (x64, ARM64, x86) and macOS (arm64, arm64e, x86_64), and a fast one for Linux (x86-64, AArch64, ARM, RISC-V and more): a drop-in for link.exe, lld-link, ld64, GNU ld and lld, built into the Igel build system"
-version = "2027.1.0-rc.2"
+version = "2027.1.0-rc.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"

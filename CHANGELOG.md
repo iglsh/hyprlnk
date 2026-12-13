@@ -4,6 +4,11 @@ All notable changes to hyprlnk are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 Igel's (`YEAR.MINOR.PATCH`).
 
+## [2027.1.0-rc.3] - 2026-12-13
+
+- Preserve Windows paths in ELF and Mach-O linker response files.
+- Print the search directories when a native library cannot be found.
+
 ## [2027.1.0-rc.2] - 2026-12-13
 
 - Publish the linker crate from the tagged release workflow using `CRATESIO_TOKEN`.
