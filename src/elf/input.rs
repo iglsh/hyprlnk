@@ -170,7 +170,7 @@ pub fn find_library(
                 return Ok(p);
             }
         }
-        bail!("unable to find library -l{name}");
+        return Err(missing_library(name, link_static || cfg.static_, search));
     }
     let so = format!("lib{name}.so");
     let a = format!("lib{name}.a");
@@ -195,7 +195,23 @@ pub fn find_library(
             }
         }
     }
-    bail!("unable to find library -l{name}");
+    Err(missing_library(name, link_static || cfg.static_, search))
+}
+
+fn missing_library(name: &str, static_only: bool, search: &[PathBuf]) -> crate::diag::Error {
+    let kind = if static_only { "static " } else { "" };
+    let dirs = search
+        .iter()
+        .map(|dir| dir.display().to_string())
+        .collect::<Vec<_>>();
+    if dirs.is_empty() {
+        err!("unable to find {kind}library -l{name} (no library search paths)")
+    } else {
+        err!(
+            "unable to find {kind}library -l{name}\nsearched: {}",
+            dirs.join(", ")
+        )
+    }
 }
 
 fn find_file_in_dirs(dirs: &[PathBuf], name: &str) -> Option<PathBuf> {

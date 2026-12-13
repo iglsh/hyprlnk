@@ -56,7 +56,7 @@ pub fn is_cc_command_line(args: &[String]) -> bool {
     }
     // rustc moves a command line too long for the system into a response file.
     args.iter().any(|a| a.starts_with('@'))
-        && crate::cmdline::expand_gnu_response_files(args.to_vec())
+        && crate::cmdline::expand_lld_response_files(args.to_vec())
             .is_ok_and(|all| all.iter().any(cc))
 }
 

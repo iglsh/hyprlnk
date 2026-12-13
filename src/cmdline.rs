@@ -28,14 +28,25 @@ fn expand_into(args: Vec<String>, out: &mut Vec<String>, depth: usize) -> Result
     Ok(())
 }
 
-/// `@file` arguments, split like a POSIX shell (GCC, Clang and rustc write them this way).
-pub fn expand_gnu_response_files(args: Vec<String>) -> Result<Vec<String>> {
+/// Expand response files using LLD's host-specific quoting. rustc selects
+/// the same syntax for direct LLD modes, even for an ELF or Mach-O target.
+pub fn expand_lld_response_files(args: Vec<String>) -> Result<Vec<String>> {
     let mut out = Vec::with_capacity(args.len());
-    expand_gnu_into(args, &mut out, 0)?;
+    let tokenize = if cfg!(windows) {
+        tokenize_windows
+    } else {
+        tokenize_gnu
+    };
+    expand_lld_into(args, &mut out, 0, tokenize)?;
     Ok(out)
 }
 
-fn expand_gnu_into(args: Vec<String>, out: &mut Vec<String>, depth: usize) -> Result<()> {
+fn expand_lld_into(
+    args: Vec<String>,
+    out: &mut Vec<String>,
+    depth: usize,
+    tokenize: fn(&str, &mut Vec<String>),
+) -> Result<()> {
     for arg in args {
         match arg.strip_prefix('@') {
             Some(path) if !path.is_empty() && std::path::Path::new(path).is_file() => {
@@ -45,8 +56,8 @@ fn expand_gnu_into(args: Vec<String>, out: &mut Vec<String>, depth: usize) -> Re
                 let bytes = std::fs::read(path)
                     .map_err(|e| err!("cannot read response file '{path}': {e}"))?;
                 let mut inner = Vec::new();
-                tokenize_gnu(&decode_text(&bytes), &mut inner);
-                expand_gnu_into(inner, out, depth + 1)?;
+                tokenize(&decode_text(&bytes), &mut inner);
+                expand_lld_into(inner, out, depth + 1, tokenize)?;
             }
             _ => out.push(arg),
         }
@@ -187,6 +198,25 @@ mod tests {
         assert_eq!(decode_text(&utf16), "/OUT:ä.exe");
         assert_eq!(decode_text(b"\xEF\xBB\xBFa b"), "a b");
         assert_eq!(decode_text(b"a b"), "a b");
+    }
+
+    #[test]
+    fn lld_response_quoting_preserves_target_library_paths() {
+        let dir = std::env::temp_dir().join(format!("hyprlnk-lld-rsp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let response = dir.join("args.rsp");
+        let libdir = if cfg!(windows) {
+            r"C:\Program Files\Rust\self-contained"
+        } else {
+            "/opt/Program Files/Rust/self-contained"
+        };
+        std::fs::write(&response, format!("-L\n\"{libdir}\"\n-lunwind\n")).unwrap();
+        let args = vec![format!("@{}", response.display())];
+        assert_eq!(
+            expand_lld_response_files(args).unwrap(),
+            ["-L", libdir, "-lunwind"]
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

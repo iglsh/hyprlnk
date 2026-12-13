@@ -332,7 +332,7 @@ pub fn link_main(args: Vec<String>) -> Result<()> {
         // SAFETY: a plain prctl.
         unsafe { libc::prctl(libc::PR_SET_THP_DISABLE, 1, 0, 0, 0) };
     }
-    let args = crate::cmdline::expand_gnu_response_files(args)?;
+    let args = crate::cmdline::expand_lld_response_files(args)?;
     let cfg = Config::parse(&args)?;
     if cfg.print_help {
         print!("{}", config::HELP);

@@ -419,9 +419,9 @@ impl Default for Config {
     }
 }
 
-/// Expand `@file` response files (GNU quoting, as ld64.lld reads them).
+/// Expand `@file` response files (host quoting, as ld64.lld reads them).
 pub fn expand_args(args: Vec<String>) -> Result<Vec<String>> {
-    crate::cmdline::expand_gnu_response_files(args)
+    crate::cmdline::expand_lld_response_files(args)
 }
 
 /// Options that take arguments: how many. Everything here is accepted; most are honored.
