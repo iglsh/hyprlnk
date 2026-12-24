@@ -111,7 +111,15 @@ pub fn parse_compact_unwind(obj: &mut ObjFile) -> Result<()> {
         let target = pointer_ref(obj, sec, r);
         match r.addr % 32 {
             0 => funcs[e] = localize(obj, target),
-            16 => entries[e].personality = target,
+            16 => {
+                if matches!(target, Ref::Atom { .. }) {
+                    bail!(
+                        "{}: unsupported local personality routine in __compact_unwind",
+                        obj.name
+                    );
+                }
+                entries[e].personality = target;
+            }
             24 => entries[e].lsda = localize(obj, target),
             _ => {}
         }
